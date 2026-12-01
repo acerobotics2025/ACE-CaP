@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An Agentic Robot Skill Doesn't Stop at Success: Kept as Code, It Can Keep Getting Better</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fcfcfb; --surface: #f3f2ee; --panel: #f8f7f4; --ink: #161614; --ink-2: #4f4e49; --muted: #8c8b85; --rule: #e3e2dc;
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a;
+  --before: #b8750f; --after: #1b8c5a; --accent: #5a5953;
+  --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+  --serif: "Source Serif 4", Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.68 var(--serif); }
+main { max-width: calc(62rem + 32px); margin: 0 auto; padding: 3.5rem 16px 5rem; }
+h1, h2, h3, figcaption, .meta, .stat, .legend, .ctitle, .csub, .phead, .marks, table, summary, .step > .num { font-family: var(--sans); }
+h1 { font-size: clamp(2rem, 5vw, 2.6rem); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 0.8rem; }
+.dek { font-size: 1.15rem; color: var(--ink-2); margin: 0 0 1rem; }
+.meta { font-size: 0.85rem; color: var(--muted); margin-bottom: 2.2rem; }
+h2 { font-size: 1.5rem; line-height: 1.25; margin: 3.2rem 0 0.4rem; letter-spacing: -0.01em; }
+h2 .kicker, h3 .kicker { display: block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
+h3 { font-size: 1.1rem; margin: 2rem 0 0.3rem; }
+h3.task { font-size: 1.3rem; line-height: 1.3; margin: 3rem 0 0.6rem; padding-top: 1.4rem; border-top: 1px solid var(--rule); }
+p { margin: 0 0 1rem; }
+a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 0.18em; }
+code { font: 0.82em var(--mono); background: var(--surface); padding: 0.08em 0.3em; border-radius: 4px; }
+.tldr { background: var(--surface); border-radius: 10px; padding: 1.3rem 1.5rem 0.5rem; }
+.tldr ul { padding-left: 1.1rem; margin: 0 0 0.8rem; } .tldr li { margin-bottom: 0.65rem; font-size: 1rem; line-height: 1.6; }
+.tldr li::marker { color: var(--muted); }
+.tldr .was { color: var(--before); font-weight: 600; font-family: var(--sans); font-size: 0.94em; }
+.tldr .now { color: var(--after); font-weight: 700; font-family: var(--sans); font-size: 0.94em; }
+.tldr mark, p mark { background: color-mix(in srgb, var(--series-3) 20%, transparent); color: inherit; border-radius: 3px; padding: 0 0.15rem; }
+figure { margin: 1.8rem 0 2rem; }
+figure.wide { margin-left: 0; margin-right: 0; }   /* one column width for text, figures and code, as in the template */
+figcaption { font-size: 0.85rem; line-height: 1.5; color: var(--ink-2); margin-top: 0.55rem; }
+figcaption b { color: var(--ink); }
+blockquote { margin: 1.3rem 0; padding: 0.1rem 0 0.1rem 1.1rem; border-left: 3px solid var(--accent); color: var(--ink-2); }
+blockquote p { margin: 0.3rem 0; }
+blockquote cite { display: block; font: 0.8rem var(--sans); color: var(--muted); font-style: normal; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.8rem; margin: 1.4rem 0 1.6rem; }
+.stat { background: var(--surface); border-radius: 10px; padding: 0.9rem 1rem; }
+.stat .big { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.stat .big small { font-size: 0.95rem; font-weight: 500; color: var(--ink-2); }
+.stat .lab { font-size: 0.8rem; color: var(--ink-2); margin-top: 0.25rem; line-height: 1.4; }
+table { border-collapse: collapse; width: 100%; font-size: 0.85rem; margin: 1rem 0 1.4rem; }
+th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+details { margin: 1rem 0 1.4rem; }
+summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--ink-2); }
+details.how { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 0.7rem 1rem; }
+details.how[open] summary { margin-bottom: 0.6rem; }
+
+/* numbered optimization steps */
+.step { position: relative; margin: 2.2rem 0 0; }
+.step > .num { position: absolute; left: 0; top: 0.05rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--ink); color: var(--bg);
+  font-weight: 700; font-size: 0.9rem; display: grid; place-items: center; }
+.step h4 { font: 600 1.05rem/1.8rem var(--sans); margin: 0 0 0.35rem; padding-left: 2.6rem; }
+.step .effect { font: 0.85rem/1.5 var(--sans); color: var(--ink-2); background: var(--surface); border-radius: 8px; padding: 0.45rem 0.7rem; margin: 0.2rem 0 0.9rem; }
+.step .effect b { color: var(--ink); }
+
+/* code slices */
+.slice .panels { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .slice.two .panels { grid-template-columns: 1fr 1fr; } }
+.panel { border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--panel); min-width: 0; }
+.phead { display: flex; justify-content: space-between; gap: 0.8rem; align-items: baseline; padding: 0.45rem 0.75rem; font-size: 0.78rem; border-bottom: 1px solid var(--rule); background: var(--surface); }
+.phead b { font-weight: 600; } .phead .where { color: var(--muted); white-space: nowrap; font-family: var(--mono); font-size: 0.72rem; }
+.panel.before .phead { box-shadow: inset 3px 0 0 var(--before); } .panel.after .phead { box-shadow: inset 3px 0 0 var(--after); }
+pre.code { margin: 0; padding: 0.5rem 0; font: 12.5px/1.55 var(--mono); overflow-x: auto; tab-size: 4; }
+.ln { display: flex; white-space: pre; }
+.ln .no { flex: 0 0 1.6rem; text-align: center; padding-right: 0.4rem; color: var(--muted); user-select: none; }
+.ln .src { flex: 1 0 auto; padding-right: 0.9rem; }
+.panel.before .ln.hl { background: color-mix(in srgb, var(--before) 14%, transparent); }
+.panel.after .ln.hl, .panel.only .ln.hl { background: color-mix(in srgb, var(--after) 14%, transparent); }
+.ln.gap .no { color: var(--muted); }
+pre { line-height: 125%; }
+td.linenos .normal { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #666666; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.code .hll { background-color: #ffffcc }
+.code { background: #f0f0f0; }
+.code .c { color: #60a0b0; font-style: italic } /* Comment */
+.code .err { border: 1px solid #FF0000 } /* Error */
+.code .k { color: #007020; font-weight: bold } /* Keyword */
+.code .o { color: #666666 } /* Operator */
+.code .ch { color: #60a0b0; font-style: italic } /* Comment.Hashbang */
+.code .cm { color: #60a0b0; font-style: italic } /* Comment.Multiline */
+.code .cp { color: #007020 } /* Comment.Preproc */
+.code .cpf { color: #60a0b0; font-style: italic } /* Comment.PreprocFile */
+.code .c1 { color: #60a0b0; font-style: italic } /* Comment.Single */
+.code .cs { color: #60a0b0; background-color: #fff0f0 } /* Comment.Special */
+.code .gd { color: #A00000 } /* Generic.Deleted */
+.code .ge { font-style: italic } /* Generic.Emph */
+.code .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.code .gr { color: #FF0000 } /* Generic.Error */
+.code .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.code .gi { color: #00A000 } /* Generic.Inserted */
+.code .go { color: #888888 } /* Generic.Output */
+.code .gp { color: #c65d09; font-weight: bold } /* Generic.Prompt */
+.code .gs { font-weight: bold } /* Generic.Strong */
+.code .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.code .gt { color: #0044DD } /* Generic.Traceback */
+.code .kc { color: #007020; font-weight: bold } /* Keyword.Constant */
+.code .kd { color: #007020; font-weight: bold } /* Keyword.Declaration */
+.code .kn { color: #007020; font-weight: bold } /* Keyword.Namespace */
+.code .kp { color: #007020 } /* Keyword.Pseudo */
+.code .kr { color: #007020; font-weight: bold } /* Keyword.Reserved */
+.code .kt { color: #902000 } /* Keyword.Type */
+.code .m { color: #40a070 } /* Literal.Number */
+.code .s { color: #4070a0 } /* Literal.String */
+.code .na { color: #4070a0 } /* Name.Attribute */
+.code .nb { color: #007020 } /* Name.Builtin */
+.code .nc { color: #0e84b5; font-weight: bold } /* Name.Class */
+.code .no { color: #60add5 } /* Name.Constant */
+.code .nd { color: #555555; font-weight: bold } /* Name.Decorator */
+.code .ni { color: #d55537; font-weight: bold } /* Name.Entity */
+.code .ne { color: #007020 } /* Name.Exception */
+.code .nf { color: #06287e } /* Name.Function */
+.code .nl { color: #002070; font-weight: bold } /* Name.Label */
+.code .nn { color: #0e84b5; font-weight: bold } /* Name.Namespace */
+.code .nt { color: #062873; font-weight: bold } /* Name.Tag */
+.code .nv { color: #bb60d5 } /* Name.Variable */
+.code .ow { color: #007020; font-weight: bold } /* Operator.Word */
+.code .w { color: #bbbbbb } /* Text.Whitespace */
+.code .mb { color: #40a070 } /* Literal.Number.Bin */
+.code .mf { color: #40a070 } /* Literal.Number.Float */
+.code .mh { color: #40a070 } /* Literal.Number.Hex */
+.code .mi { color: #40a070 } /* Literal.Number.Integer */
+.code .mo { color: #40a070 } /* Literal.Number.Oct */
+.code .sa { color: #4070a0 } /* Literal.String.Affix */
+.code .sb { color: #4070a0 } /* Literal.String.Backtick */
+.code .sc { color: #4070a0 } /* Literal.String.Char */
+.code .dl { color: #4070a0 } /* Literal.String.Delimiter */
+.code .sd { color: #4070a0; font-style: italic } /* Literal.String.Doc */
+.code .s2 { color: #4070a0 } /* Literal.String.Double */
+.code .se { color: #4070a0; font-weight: bold } /* Literal.String.Escape */
+.code .sh { color: #4070a0 } /* Literal.String.Heredoc */
+.code .si { color: #70a0d0; font-style: italic } /* Literal.String.Interpol */
+.code .sx { color: #c65d09 } /* Literal.String.Other */
+.code .sr { color: #235388 } /* Literal.String.Regex */
+.code .s1 { color: #4070a0 } /* Literal.String.Single */
+.code .ss { color: #517918 } /* Literal.String.Symbol */
+.code .bp { color: #007020 } /* Name.Builtin.Pseudo */
+.code .fm { color: #06287e } /* Name.Function.Magic */
+.code .vc { color: #bb60d5 } /* Name.Variable.Class */
+.code .vg { color: #bb60d5 } /* Name.Variable.Global */
+.code .vi { color: #bb60d5 } /* Name.Variable.Instance */
+.code .vm { color: #bb60d5 } /* Name.Variable.Magic */
+.code .il { color: #40a070 } /* Literal.Number.Integer.Long */
+.code .c1, .code .sd, .code .cm { font-style: normal; }
+
+/* charts */
+.chart { background: var(--bg); }
+.ctitle { font-weight: 700; font-size: 1rem; } .csub { font-size: 0.85rem; color: var(--ink-2); margin-bottom: 0.4rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.8rem; color: var(--ink-2); margin: 0.3rem 0 0.2rem; }
+.legend .key { display: inline-flex; align-items: center; gap: 0.4rem; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend i.medkey { width: 18px; height: 2px; border-radius: 1px; background: var(--ink-2); }
+.plot { position: relative; }
+.plot svg { width: 100%; height: auto; display: block; overflow: visible; }
+.plot .grid { stroke: var(--rule); stroke-width: 1; }
+.plot .daysep { stroke: var(--rule); stroke-width: 1; }
+.plot .tick, .plot .day { font: 11.5px var(--sans); fill: var(--muted); }
+.plot .median { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.55; }
+.plot .dot { stroke: var(--bg); stroke-width: 2; cursor: default; }
+.plot .dot:hover { stroke: var(--ink); }
+.plot .markline { stroke: var(--ink); stroke-width: 1; opacity: 0.25; }
+.plot .markdot { fill: var(--ink); } .plot .marknum { font: 700 11.5px var(--sans); fill: var(--bg); }
+.plot .endlab { font: 700 13px var(--sans); fill: var(--ink); }
+.plot .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font: 0.75rem/1.4 var(--sans); padding: 0.35rem 0.55rem; border-radius: 6px; max-width: 22rem; z-index: 2; }
+ol.marks { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.25rem 1.2rem; font-size: 0.82rem; color: var(--ink-2); }
+ol.marks li b { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: 0.7rem; margin-right: 0.35rem; }
+details.table table { font-size: 0.78rem; } details.table td:last-child { font-variant-numeric: tabular-nums; }
+.plot .rowlab { font: 600 14px var(--sans); fill: var(--ink); } .plot .rowsub { font: 12px var(--sans); fill: var(--muted); }
+.plot .bar { stroke: var(--rule); stroke-width: 6; stroke-linecap: round; }
+.plot .dot.old { fill: var(--before); } .plot .dot.new { fill: var(--after); }
+.plot .vlab { font: 600 12.5px var(--sans); fill: var(--ink-2); } .plot .ratio { font: 700 12.5px var(--sans); fill: var(--ink); }
+video { width: 100%; height: auto; display: block; border-radius: 8px; background: var(--surface); }
+
+.phead b { flex: 0 0 auto; white-space: nowrap; }
+.phead .where { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* a run: its video beside its numbers, both inside the one column */
+.runrow { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; margin: 1.6rem 0 2rem; }
+.runrow figure { margin: 0; }
+.runrow .stats { grid-template-columns: 1fr; margin: 0; }
+@media (max-width: 760px) { .runrow { grid-template-columns: 1fr; } .runrow .stats { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); } }
+
+/* title block, as in the template: centred, heavy, one rule under it */
+.hero { text-align: center; padding: 0.4rem 0 2rem; margin-bottom: 2rem; border-bottom: 1px solid var(--rule); }
+.hero .eyebrow { font: 600 0.78rem/1.4 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.9rem; }
+.hero h1 { font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-size: clamp(2rem, 4.4vw, 2.95rem); margin: 0 0 1.25rem; }
+.hero h1 { text-wrap: balance; max-width: 22em; margin-left: auto; margin-right: auto; }
+.hero .authors { font: 500 0.95rem/1.4 var(--sans); color: var(--ink); margin: 0; }
+.hero .hero-logo { display: block; height: 2.2rem; width: auto; margin: 0 auto 1.1rem; }
+.hero h1 .l1, .hero h1 .l2 { display: block; }
+.hero h1 .l2 { font-size: 0.66em; font-weight: 700; letter-spacing: -0.02em; color: var(--ink-2); margin-top: 0.45rem; }
+/* the three layers in Part 1 */
+figure.layers { margin: 1.6rem 0 1.8rem; display: grid; gap: 0.45rem; }
+figure.layers .layer { display: grid; grid-template-columns: 13rem 1fr; gap: 0.3rem 1.2rem; align-items: baseline; padding: 0.75rem 1rem; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+figure.layers .layer.s2 { border-style: dashed; background: transparent; }
+figure.layers .layer.s1 { border-color: var(--ink); background: var(--surface); }
+figure.layers .lk { font: 600 0.9rem/1.4 var(--sans); color: var(--ink); }
+figure.layers .ld { font-size: 0.95rem; line-height: 1.5; color: var(--ink-2); }
+figure.layers figcaption { margin-top: 0.4rem; }
+@media (max-width: 640px) { figure.layers .layer { grid-template-columns: 1fr; } }
+a.cite { font: 500 0.8em var(--sans); text-decoration: none; white-space: nowrap; }
+ol.refs li { margin-bottom: 0.45rem; font-size: 0.95rem; line-height: 1.5; }
+
+/* the recipe at the end */
+ol.recipe { padding-left: 1.4rem; margin: 0 0 1.4rem; }
+ol.recipe li { margin-bottom: 0.6rem; padding-left: 0.2rem; }
+ol.recipe li::marker { font: 700 0.95rem var(--sans); }
+
+/* closing line and citation, as in the template */
+p.pull { font-size: 1.25rem; line-height: 1.5; font-style: italic; color: var(--ink); border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1.1rem; margin: 1.6rem 0 2rem; }
+pre.bib { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 0.8rem 1rem; overflow-x: auto; font: 13px/1.55 var(--mono); }
+pre.bib code { background: none; padding: 0; font: inherit; }
+
+/* outline
+   - beside the TL;DR: the five parts as a numbered list
+   - once that has scrolled away: a thin bar at the top of the window, the part being read marked, a reading-progress line */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+h2[id], h3[id] { scroll-margin-top: 4.2rem; }
+
+/* front matter: the TL;DR beside a numbered contents list; stacked on narrow screens */
+.front { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 2.6rem; align-items: start; margin: 0 0 3.4rem; }
+.flabel { font: 700 0.74rem/1 var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.85rem; }
+.tldr .flabel { color: var(--ink-2); }
+.outline { font-family: var(--sans); padding-top: 1.3rem; }
+.outline ol { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--rule); }
+.outline li { border-top: 1px solid var(--rule); }
+.outline a { display: grid; grid-template-columns: 2.1rem 1fr; align-items: baseline; padding: 0.62rem 0; color: var(--ink-2); text-decoration: none; transition: color .15s; }
+.outline .onum { font: 500 0.78rem/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.outline .otitle { font: 500 0.95rem/1.35 var(--sans); }
+.outline a:hover, .outline a:hover .onum { color: var(--ink); }
+.outline a:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; border-radius: 3px; }
+@media (max-width: 900px) {
+  .front { grid-template-columns: 1fr; gap: 1.6rem; }
+  .outline { padding-top: 0; }
+}
+
+/* the bar that replaces the overview once it scrolls away: one equal segment per part; its track fills as the part is read */
+.topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 10; font-family: var(--sans); background: var(--bg);
+          transform: translateY(-110%); transition: transform .22s ease, box-shadow .22s ease; }
+.topbar.show { transform: none; box-shadow: 0 1px 0 var(--rule), 0 6px 18px -12px rgba(22, 22, 20, 0.25); }
+.topbar .tbin { max-width: calc(62rem + 32px); margin: 0 auto; padding: 0 16px; display: flex; align-items: stretch; gap: 1.4rem; }
+.topbar a { color: var(--ink-2); text-decoration: none; }
+.topbar a:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; border-radius: 4px; }
+.topbar ol { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 0.55rem; }
+.topbar ol a { display: flex; flex-direction: column; justify-content: center; gap: 0.42rem; height: 3.1rem; color: var(--muted); transition: color .15s; }
+.topbar .tblab { display: flex; align-items: baseline; gap: 0.45rem; min-width: 0; font-size: 0.8rem; line-height: 1; white-space: nowrap; }
+.topbar .bnum { font: 500 0.7rem/1 var(--mono); font-variant-numeric: tabular-nums; }
+.topbar .bname { overflow: hidden; text-overflow: ellipsis; }
+.topbar .tbtrack { display: block; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+.topbar .tbtrack b { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--ink); transform-origin: left; transform: scaleX(0); }
+.topbar ol a.done { color: var(--ink-2); }
+.topbar ol a.done .tbtrack b { background: color-mix(in srgb, var(--ink) 28%, transparent); }
+.topbar ol a.on { color: var(--ink); }
+.topbar ol a.on .bname { font-weight: 600; }
+.topbar ol a.on .tbtrack b { background: var(--ink); }
+.topbar ol a:hover { color: var(--ink); }
+.topbar .tbcite { align-self: center; font-size: 0.78rem; font-weight: 500; white-space: nowrap; padding: 0.32rem 0.7rem; border: 1px solid var(--rule); border-radius: 999px; }
+.topbar .tbcite:hover { color: var(--ink); border-color: var(--muted); }
+.topbar .tbnow { display: none; }
+@media (max-width: 760px) {
+  .topbar .tbin { flex-wrap: wrap; gap: 0; padding-top: 0.55rem; }
+  .topbar .tbnow { display: flex; gap: 0.5rem; align-items: baseline; flex: 1 0 100%; margin: 0; font-size: 0.82rem; line-height: 1.2; white-space: nowrap; overflow: hidden; }
+  .topbar .tbk { color: var(--muted); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; }
+  .topbar .tbk b { color: var(--ink); font-weight: 600; }
+  .topbar .tbt { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .topbar ol { flex: 1 0 100%; gap: 0.3rem; }
+  .topbar ol a { height: auto; padding: 0.5rem 0 0.6rem; }
+  .topbar .tblab, .topbar .tbcite { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .topbar { transition: none; } }
+
+/* the three numbers beside a video fill its height; each time gets a bar on the paper's scale */
+@media (min-width: 761px) {
+  .runrow { align-items: stretch; }
+  .runrow .stats { grid-template-rows: repeat(3, 1fr); }
+  .runrow .stat { display: flex; flex-direction: column; justify-content: center; padding: 1rem 1.2rem; }
+  .runrow .stat .big { font-size: 2.3rem; }
+}
+.stat .tbar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 7%, transparent); margin-top: 0.7rem; overflow: hidden; }
+.stat .tbar i { display: block; height: 100%; border-radius: 3px; }
+.stat.old .tbar i { background: var(--before); } .stat.new .tbar i { background: var(--after); }
+.stat.old .big { color: var(--before); } .stat.new .big { color: var(--after); }
+
+/* lede: the opening paragraph, under the title */
+p.lede { font-size: 1.14rem; line-height: 1.66; color: var(--ink); margin: 0 0 2.2rem; }
+
+/* the three program properties */
+ul.props { padding-left: 1.1rem; margin: 0 0 1.2rem; } ul.props li { margin-bottom: 0.55rem; }
+
+/* the three kinds of change: tag chips, lens intros, matrix */
+.tag { display: inline-block; font: 600 0.7rem/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; padding: 0.22rem 0.55rem;
+       border-radius: 999px; vertical-align: 0.08em; white-space: nowrap; }
+.tag.u { color: var(--series-1); background: color-mix(in srgb, var(--series-1) 11%, transparent); }
+.tag.r { color: #c4521f; background: color-mix(in srgb, var(--series-2) 12%, transparent); }
+.tag.f { color: #138a5f; background: color-mix(in srgb, var(--series-3) 13%, transparent); }
+.effect .tag { margin-right: 0.45rem; }
+dl.kinds { margin: 0.4rem 0 1.4rem; }
+dl.kinds dt { margin: 0.9rem 0 0.25rem; }
+dl.kinds dd { margin: 0 0 0 0.2rem; }
+.lens { margin: 2.6rem 0 0; padding: 0.5rem 0 0.1rem 1.1rem; border-left: 3px solid var(--rule); }
+.lens.u { border-left-color: var(--series-1); } .lens.r { border-left-color: var(--series-2); } .lens.f { border-left-color: var(--series-3); }
+.lens > .tag { margin-bottom: 0.6rem; }
+.lens p.shows { font: 600 0.92rem/1.5 var(--sans); color: var(--ink); }
+.tablewrap { overflow-x: auto; }
+table.matrix { min-width: 40rem; }
+table.matrix td { font-size: 0.84rem; line-height: 1.45; }
+table.matrix td:first-child { width: 11rem; }
+table.matrix td:first-child .tag { white-space: normal; }
+details.fold { margin: 0.4rem 0 0; }
+details.fold > summary { font-size: 0.82rem; color: var(--muted); }
+details.fold[open] > summary { margin-bottom: 0.5rem; }
+
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="Sections"><div class="tbin"><p class="tbnow" aria-hidden="true"><span class="tbk">Part <b>1</b> / 5</span><span class="tbt"></span></p><ol><li><a href="#built" data-title="Built by exploration, kept as code"><span class="tblab"><span class="bnum">01</span><span class="bname">Built as code</span></span><i class="tbtrack"><b></b></i></a></li><li><a href="#starting-point" data-title="Success is a starting point"><span class="tblab"><span class="bnum">02</span><span class="bname">Starting point</span></span><i class="tbtrack"><b></b></i></a></li><li><a href="#improving" data-title="Three paths to a better skill"><span class="tblab"><span class="bnum">03</span><span class="bname">Improving</span></span><i class="tbtrack"><b></b></i></a></li><li><a href="#accumulate" data-title="Improvement can accumulate"><span class="tblab"><span class="bnum">04</span><span class="bname">Accumulating</span></span><i class="tbtrack"><b></b></i></a></li><li><a href="#better-agents" data-title="Better agents, better existing skills?"><span class="tblab"><span class="bnum">05</span><span class="bname">Better agents</span></span><i class="tbtrack"><b></b></i></a></li></ol><a class="tbcite" href="#cite">Cite</a></div></nav><main id="top">
+
+<header class="hero">
+<img class="hero-logo" src="media/acecap-logo.png" alt="ACE-CaP logo" width="688" height="176">
+<p class="eyebrow">Research blog</p>
+<h1><span class="l1">An Agentic Robot Skill Doesn't Stop at Success</span><span class="l2">Kept as Code, It Can Keep Getting Better</span></h1>
+<p class="authors">ACE-CaP Team</p>
+</header>
+
+<p class="lede">An agent working on a real robot can find a way to do a task. If it controls the robot directly, what it found lasts as long as the run. In ACE-CaP&nbsp;<a class="cite" href="#ref-paper">[1]</a>, the agent's exploration ends in a program instead, and the program stays: it runs without the agent, it can be read, and it can be changed. So a skill that works is not finished. We returned to three skills that already worked and kept improving them as code, along a few different paths. All three became substantially faster, and none became less reliable.</p>
+
+<div class="front">
+<section class="tldr" aria-label="TL;DR">
+<p class="flabel">TL;DR</p>
+<ul>
+<li><b>Built by exploration, kept as code.</b> An agent explores on the real robot until a task works, and leaves behind a program. At run time no language model is in the loop.</li>
+<li><b>Success was a starting point.</b> With success rates unchanged, flower insertion went from <span class="was">82</span> to <span class="now">26&nbsp;s</span>, chicken plating from <span class="was">67</span> to <span class="now">48&nbsp;s</span>, and cup nesting from <span class="was">95</span> to <span class="now">79&nbsp;s</span> (mean of 30 trials each). No new demonstrations, no retraining.</li>
+<li><b>Several paths, and more ahead.</b> We read the runs, reorganized the behaviour, and brought in better feedback and control, partly in the controller below the program, which can be tuned once the program above it is fixed. Each version is the next starting point, perhaps for a better agent.</li>
+</ul>
+</section>
+<nav class="outline" aria-label="In this post"><p class="flabel">In this post</p><ol><li><a href="#built"><span class="onum">01</span><span class="otitle">Built by exploration, kept as code</span></a></li><li><a href="#starting-point"><span class="onum">02</span><span class="otitle">Success is a starting point</span></a></li><li><a href="#improving"><span class="onum">03</span><span class="otitle">Three paths to a better skill</span></a></li><li><a href="#accumulate"><span class="onum">04</span><span class="otitle">Improvement can accumulate</span></a></li><li><a href="#better-agents"><span class="onum">05</span><span class="otitle">Better agents, better existing skills?</span></a></li></ol></nav>
+</div>
+
+<h2 id="built" data-short="Built as code" data-gist="An agent explores on the robot; what stays is a program." data-toc="Built by exploration, kept as code"><span class="kicker">Part 1</span>Built by exploration, kept as code</h2>
+<p>There are two broad ways to let a capable agent work a robot. In <b>direct control</b>, the agent stays in the loop: while the robot runs, it observes, reasons, and issues the next action or the next piece of code. This works, and recent agents do it reliably; one reports 104 of 108 real-world trials succeeding zero-shot&nbsp;<a class="cite" href="#ref-amp">[2]</a>. But every run pays for the reasoning again. On one humanoid, about 90% of each run went to deliberation and a single manipulation trial took over an hour&nbsp;<a class="cite" href="#ref-sensenova">[3]</a>. Folding towels with an agent in the loop took 50.8 minutes and about USD&nbsp;24 per episode&nbsp;<a class="cite" href="#ref-agp">[4]</a>. And the same task does not always go the same way: with the scene fixed and three attempts per task, one frontier model solved 22 tasks at least once but only 15 in all three&nbsp;<a class="cite" href="#ref-cab">[5]</a>.</p>
+<p>ACE-CaP takes the route that Code as Policies&nbsp;<a class="cite" href="#ref-cap">[6]</a> opened. The agent still does the hard part, on the real robot. It writes a program, runs it, reads what happened in the run log and the camera frames, and revises, until the program succeeds reliably enough to freeze&nbsp;<a class="cite" href="#ref-paper">[1]</a>. Then it steps out, and from then on the program is what runs.</p>
+
+<figure class="layers">
+<div class="layer s2"><span class="lk">System 2 · the agent</span><span class="ld">Explores on the real robot, writes the program, and revises it. Works only while a skill is being developed.</span></div>
+<div class="layer s1"><span class="lk">System 1 · the program</span><span class="ld">Decides at run time: what to look at, which object, which grasp, in what order. Fixed, readable, versioned.</span></div>
+<div class="layer s0"><span class="lk">System 0 · the controller</span><span class="ld">Turns each move into motor commands hundreds of times a second, and watches for contact.</span></div>
+<figcaption>The System 2 / 1 / 0 layering used in recent robot systems&nbsp;<a class="cite" href="#ref-helix">[7]</a><a class="cite" href="#ref-grid">[8]</a>, with one difference: here System 2 is not part of a run. It builds and improves System 1, the program, which then runs on its own.</figcaption>
+</figure>
+
+<p>Three properties of that program matter for everything that follows.</p>
+<ul class="props">
+<li><b>It runs on its own.</b> No language model decides anything at run time; vision models and the controller only supply measurements. A run takes as long as the robot needs, not as long as a model needs to think.</li>
+<li><b>It can be read.</b> Every run logs its tool calls with their durations, along with the camera frames. The log shows which calls took the time, the source shows which line made them, and a comment next to that line often records why it was written that way.</li>
+<li><b>It can be changed.</b> A slow or fragile part of the behaviour is a line of code. You can change that line, leave the rest alone, and test, review or roll back the change. The controller below can be changed too, without touching the program.</li>
+</ul>
+<p>Direct-control agents can improve as well, for example by keeping notes from earlier episodes; one such agent cut its mean runtime by 17.8% this way&nbsp;<a class="cite" href="#ref-agp">[4]</a>. Their improvements, though, live in prompts and memory that a model reinterprets on every run. In a program, an improvement lands in fixed logic. A learned policy offers fewer handles still. Its pauses live in its weights, and making it faster means new demonstrations and retraining, or careful work on the system around it&nbsp;<a class="cite" href="#ref-sail">[9]</a><a class="cite" href="#ref-demospeedup">[10]</a>.</p>
+
+<h2 id="starting-point" data-short="Starting point" data-gist="Eight skills already worked. We went back to three." data-toc="Success is a starting point"><span class="kicker">Part 2</span>Success is a starting point</h2>
+<p>ACE-CaP-0&nbsp;<a class="cite" href="#ref-paper">[1]</a> ended with eight <b>frozen programs</b>, one per task. Each had been revised on the robot until it was reliable, then evaluated over 30 trials. By the usual standard these skills were finished: they worked.</p>
+<p>We went back to three of them, flower insertion, chicken plating and cup nesting, and kept working on them as code. With success rates unchanged, flower insertion now takes <mark>26 s instead of 82 s</mark>, chicken plating <mark>48 s instead of 67 s</mark> for ten pieces, and cup nesting <mark>79 s instead of 95 s</mark> for seven cups.</p>
+<figure class="chart wide"><div class="ctitle">Time per task: original programs vs. new versions</div><div class="csub">Seconds per run, log scale. Both sides: mean of 30 trials. Paper: ACE-CaP-0, Table 1.</div><div class="legend"><span class="key"><i style="background:var(--before)"></i>ACE-CaP-0 paper, mean of 30 trials</span><span class="key"><i style="background:var(--after)"></i>new version, mean of 30 trials</span></div><div class="plot"><svg viewBox="0 0 980 252" role="img" aria-label="Time per task: original programs vs. new versions"><line class="grid" x1="190.0" x2="190.0" y1="20" y2="226"/><text class="tick" x="190.0" y="244" text-anchor="middle">20 s</text><line class="grid" x1="573.5" x2="573.5" y1="20" y2="226"/><text class="tick" x="573.5" y="244" text-anchor="middle">50 s</text><line class="grid" x1="863.7" x2="863.7" y1="20" y2="226"/><text class="tick" x="863.7" y="244" text-anchor="middle">100 s</text><text class="rowlab" x="174" y="60.0" text-anchor="end">Flower insertion</text><text class="rowsub" x="174" y="77.0" text-anchor="end">2 roses per run</text><line class="bar" x1="299.8" x2="780.6" y1="62.0" y2="62.0"/><circle class="dot old" cx="780.6" cy="62.0" r="6" data-tip="Flower insertion · paper: 82 s"><title>Flower insertion · paper: 82 s</title></circle><text class="vlab" x="790.6" y="66.0" text-anchor="start">82 s</text><circle class="dot new" cx="299.8" cy="62.0" r="6" data-tip="Flower insertion · new: 26 s"><title>Flower insertion · new: 26 s</title></circle><text class="vlab" x="289.8" y="66.0" text-anchor="end">26 s</text><text class="ratio" x="540.2" y="52.0" text-anchor="middle">3.2× faster</text><text class="rowlab" x="174" y="124.0" text-anchor="end">Chicken plating</text><text class="rowsub" x="174" y="141.0" text-anchor="end">10 pieces per run</text><line class="bar" x1="556.5" x2="696.1" y1="126.0" y2="126.0"/><circle class="dot old" cx="696.1" cy="126.0" r="6" data-tip="Chicken plating · paper: 67 s"><title>Chicken plating · paper: 67 s</title></circle><text class="vlab" x="706.1" y="130.0" text-anchor="start">67 s</text><circle class="dot new" cx="556.5" cy="126.0" r="6" data-tip="Chicken plating · new: 48 s"><title>Chicken plating · new: 48 s</title></circle><text class="vlab" x="546.5" y="130.0" text-anchor="end">48 s</text><text class="ratio" x="626.3" y="116.0" text-anchor="middle">1.4× faster</text><text class="rowlab" x="174" y="188.0" text-anchor="end">Cup nesting</text><text class="rowsub" x="174" y="205.0" text-anchor="end">7 cups per run</text><line class="bar" x1="765.0" x2="842.2" y1="190.0" y2="190.0"/><circle class="dot old" cx="842.2" cy="190.0" r="6" data-tip="Cup nesting · paper: 95 s"><title>Cup nesting · paper: 95 s</title></circle><text class="vlab" x="852.2" y="194.0" text-anchor="start">95 s</text><circle class="dot new" cx="765.0" cy="190.0" r="6" data-tip="Cup nesting · new: 79 s"><title>Cup nesting · new: 79 s</title></circle><text class="vlab" x="755.0" y="194.0" text-anchor="end">79 s</text><text class="ratio" x="803.6" y="180.0" text-anchor="middle">1.2× faster</text></svg><div class="tip" hidden></div></div><details class="table"><summary>As a table</summary><table><thead><tr><th>Task</th><th>Unit</th><th class="num">Paper (s)</th><th class="num">Now (s)</th><th>Notes</th></tr></thead><tbody><tr><td>Flower insertion</td><td>2 roses per run</td><td class="num">82</td><td class="num">26</td><td>Paper: ACE-CaP-0, Table 1.</td></tr><tr><td>Chicken plating</td><td>10 pieces per run</td><td class="num">67</td><td class="num">48</td><td>Paper: ACE-CaP-0, Table 1.</td></tr><tr><td>Cup nesting</td><td>7 cups per run</td><td class="num">95</td><td class="num">79</td><td>Paper: ACE-CaP-0, Table 1.</td></tr></tbody></table></details><figcaption></figcaption></figure>
+
+<details class="how">
+<summary>What "before" and "now" mean in this post</summary>
+<p><b>Before.</b> The times are the paper's: the mean over 30 evaluation trials of each frozen program (Table 1). The "before" code is that frozen program.</p>
+<p><b>Now.</b> The improved versions of the same programs. The times are the mean over 30 trials of each, on scenes like the paper's (two roses and a vase, ten pieces of chicken around a plate, seven paper cups), from the program's start to its end. Each video shows the fastest run we recorded.</p>
+<p><b>The code.</b> The snippets are simplified for reading. Names are made consistent between the two sides, and logging, error handling and tuning details are left out. Each one keeps the shape of the change it shows, not its exact text.</p>
+</details>
+
+<p>The robot, the objects and the success criteria are the same, and nothing was retrained. The rest of this post shows where the time went.</p>
+
+<h2 id="improving" data-short="Improving" data-gist="Three paths, with success rates unchanged." data-toc="Three paths to a better skill"><span class="kicker">Part 3</span>Three paths to a better skill</h2>
+<p>Every change we made followed one of three paths.</p>
+<dl class="kinds">
+<dt><span class="tag u">Understanding the run</span></dt>
+<dd>The log shows where the time goes, and the code shows what each slow line guards against. Much of the slowness is caution, and caution rests on assumptions: that one look cannot be trusted, or that the table must be probed before every grasp. Those assumptions can be checked again.</dd>
+<dt><span class="tag r">Reorganizing the behaviour</span></dt>
+<dd>The task logic the first round found (which object, in what order, with which grasp) stays. How it is laid out in time changes: two arms work at once, and a chain of moves goes out as one.</dd>
+<dt><span class="tag f">Better feedback and control</span></dt>
+<dd>Established engineering, such as filtering noisy measurements, streamed trajectories and contact detection next to the motor loop, can be brought into a skill that was built without it. Some of it goes into the program; some goes into the controller below it.</dd>
+</dl>
+<p>We tell the flower task in full, then show that the chicken and cup programs changed along the same three paths.</p>
+
+<h3 class="task" id="flower" data-toc="Flower insertion" data-old="82" data-new="26"><span class="kicker">Task 1 of 3 · Flower insertion</span>Two roses into a vase: 82 s → 26 s</h3>
+
+<div class="runrow">
+<figure class="video">
+<video controls muted playsinline preload="metadata" poster="media/flower_fast.jpg" src="media/flower_fast.mp4"></video>
+<figcaption><b>New version, fastest run:</b> both roses in the vase in 24 s. Played at 2×; the tick on the bar marks the paper's mean.</figcaption>
+</figure>
+<div class="stats">
+<div class="stat old"><div class="big">82 s</div><div class="lab">paper, mean of 30 trials</div><div class="tbar"><i style="width:100%"></i></div></div>
+<div class="stat new"><div class="big">26 s</div><div class="lab">new version, mean of 30 trials</div><div class="tbar"><i style="width:32%"></i></div></div>
+<div class="stat"><div class="big">3.2×</div><div class="lab">faster</div></div>
+</div>
+</div>
+
+<p>The original program does one arm at a time. It picks a stem, turns it upright pose by pose, and carries it over the vase. Then the other arm's wrist camera watches the stem's end from two places while the hand is nudged over the vase's mouth, a look and a move at a time, and finally lowered in 3 cm steps with a look before each. Every step is careful, and every step waits.</p>
+
+<div class="lens u"><span class="tag u">Understanding the run</span>
+<p>The run log shows where the time goes. Most of it is not motion. It is looking: a front look before each arm, up to three wrist looks per grasp, a look before every 3 cm of descent. And while one arm works, the other stands still. Each look guards against something, such as a stem that moved or a gripper a few millimetres off. Reading the looks against the logs shows which of those uncertainties actually occur and how large they are.</p>
+<p class="shows">What this shows: the caution in a program rests on assumptions, and the program's own record lets us examine them again.</p>
+</div>
+
+<div class="step"><span class="num">1</span>
+<h4>Fewer looks, and only one wrist correction</h4>
+<p class="effect">The old program looks again before each arm, and lets the wrist camera look up to three times to centre the gripper within 3 mm of the stem. The new one takes one front look per round, with one request to the vision model for roses and vase together. It also takes one wrist look, and moves the hand only if the stem is 6 mm or more off.</p>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · look again and again</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">for</span> <span class="n">arm</span> <span class="ow">in</span> <span class="n">arms</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># a new look before each arm</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">picture</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">look</span><span class="p">(</span><span class="n">FRONT</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">stem</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">picture</span><span class="p">,</span> <span class="s2">&quot;rose&quot;</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_above</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">stem</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># up to three wrist looks</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="n">off</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">look</span><span class="p">(</span><span class="n">WRIST</span><span class="p">[</span><span class="n">arm</span><span class="p">])</span><span class="o">.</span><span class="n">stem_offset</span><span class="p">()</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># until within 3 mm</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">off</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.003</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="k">break</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">move_by</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">off</span><span class="p">)</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · one look per round</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="c1"># one look per round</span></span></div><div class="ln hl"><span class="no"></span><span class="src"><span class="n">picture</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">look</span><span class="p">(</span><span class="n">FRONT</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="c1"># one request, every prompt</span></span></div><div class="ln hl"><span class="no"></span><span class="src"><span class="n">stems</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="n">picture</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;rose&quot;</span><span class="p">,</span> <span class="s2">&quot;vase&quot;</span><span class="p">])</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="k">for</span> <span class="n">arm</span> <span class="ow">in</span> <span class="n">arms</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_above</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">stems</span><span class="p">[</span><span class="n">arm</span><span class="p">])</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># one wrist look</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">off</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">look</span><span class="p">(</span><span class="n">WRIST</span><span class="p">[</span><span class="n">arm</span><span class="p">])</span><span class="o">.</span><span class="n">stem_offset</span><span class="p">()</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># move only if 6 mm or more off</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">off</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mf">0.006</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">move_by</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">off</span><span class="p">)</span></span></div></pre></div></div></figure>
+</div>
+
+<div class="lens r"><span class="tag r">Reorganizing the behaviour</span>
+<p>The order of the task stays: pick, turn upright, carry, align, insert. What changes is when each arm does its part, and how the moves are sent.</p>
+<p class="shows">What this shows: task logic that has already been found can be reorganized without being rediscovered.</p>
+</div>
+
+<div class="step"><span class="num">2</span>
+<h4>The arms work at the same time instead of taking turns</h4>
+<p class="effect">The watching arm moves into place while the other lifts and turns its stem, and the second arm picks its stem while the first inserts. Only the insertions still happen one after the other.</p>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · one arm, then the other</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">insert_flowers</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># one arm at a time</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">for</span> <span class="n">arm</span> <span class="ow">in</span> <span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">look</span><span class="p">(</span><span class="n">FRONT</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">pick_stem</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">lift_and_turn</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">align_over_vase</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">put_in</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># the other arm only watched</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">park</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · both arms, overlapped</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">insert_flowers</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">pick_stem</span><span class="p">(</span><span class="n">A</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># B travels while A works</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">meanwhile</span><span class="p">(</span><span class="n">B</span><span class="o">.</span><span class="n">go_to_watch_view</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">lift_and_turn</span><span class="p">(</span><span class="n">A</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># B&#39;s wrist camera sees A&#39;s stem</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">reading</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">watch</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">A</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">meanwhile</span><span class="p">(</span><span class="n">B</span><span class="o">.</span><span class="n">pick_stem</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">put_in</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">reading</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">meanwhile</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">go_to_watch_view</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">lift_and_turn</span><span class="p">(</span><span class="n">B</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">reading</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">watch</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">meanwhile</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">park</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">put_in</span><span class="p">(</span><span class="n">B</span><span class="p">,</span> <span class="n">reading</span><span class="p">)</span></span></div></pre></div></div><figcaption>Left: each arm does the whole job while the other waits. Right: whenever one arm is busy, the other is already on its way to its next job.</figcaption></figure>
+</div>
+
+<div class="step"><span class="num">3</span>
+<h4>Pose-by-pose moves become one move through via points</h4>
+<p class="effect">The old lift-and-turn is a lift pose plus six turn poses, each its own move that is waited for. The new carry sends them as one trajectory through via points.</p>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · one move per pose</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">lift_and_turn</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">grasp</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">poses</span> <span class="o">=</span> <span class="p">[</span><span class="n">lifted</span><span class="p">(</span><span class="n">grasp</span><span class="p">)]</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># six turn poses</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">TURN_STEPS</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="n">poses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">turned</span><span class="p">(</span><span class="n">grasp</span><span class="p">,</span> <span class="n">k</span> <span class="o">/</span> <span class="n">TURN_STEPS</span><span class="p">))</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">for</span> <span class="n">pose</span> <span class="ow">in</span> <span class="n">poses</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># each one a move, waited for</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">pose</span><span class="p">)</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · one move through all poses</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">lift_and_turn</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">grasp</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">poses</span> <span class="o">=</span> <span class="p">[</span><span class="n">lifted</span><span class="p">(</span><span class="n">grasp</span><span class="p">)]</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">TURN_STEPS</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="n">poses</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">turned</span><span class="p">(</span><span class="n">grasp</span><span class="p">,</span> <span class="n">k</span> <span class="o">/</span> <span class="n">TURN_STEPS</span><span class="p">))</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># one trajectory, no stops</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_through</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">poses</span><span class="p">)</span></span></div></pre></div></div><figcaption>The poses are the same. Only how they are sent changes.</figcaption></figure>
+</div>
+
+<div class="step"><span class="num">4</span>
+<h4>The insertion becomes one move, with a shorter pause after letting go</h4>
+<p class="effect">Aiming, crossing, lowering and leaning are one move. After opening, the hand waits less before backing out.</p>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · four moves</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">put_in</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">):</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">over_vase</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">across_mouth</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">into_vase</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">leaned</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">OPEN</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># let it settle on the rim</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">1.5</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">back_out</span><span class="p">)</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · one move</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">put_in</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">):</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_through</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="p">[</span><span class="n">over_vase</span><span class="p">,</span> <span class="n">across_mouth</span><span class="p">,</span></span></div><div class="ln hl"><span class="no"></span><span class="src">                            <span class="n">into_vase</span><span class="p">,</span> <span class="n">leaned</span><span class="p">])</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">OPEN</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.8</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">back_out</span><span class="p">)</span></span></div></pre></div></div></figure>
+</div>
+
+<div class="lens f"><span class="tag f">Better feedback and control</span>
+<p>The old alignment over the vase is a feedback loop built by hand: look, nudge, look again. Estimation is a well-understood problem, and a standard estimator does the same job with fewer measurements.</p>
+<p class="shows">What this shows: a skill can absorb established engineering knowledge after it has been acquired.</p>
+</div>
+
+<div class="step"><span class="num">5</span>
+<h4>A look-and-nudge loop becomes one estimate</h4>
+<p class="effect">The old alignment repeats a look from two views and a small hand move a few times, then descends in 3 cm steps with a look before each. The new version takes one reading from the watching arm and one front look, combines them with what recent runs saw using a small Kalman filter (a standard way to average noisy measurements), discards a look that disagrees wildly, and applies one correction.</p>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · look, move, repeat</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">align_over_vase</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">):</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">MAX_LOOKS</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># the other arm&#39;s wrist camera</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="n">offset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">look_from_two_views</span><span class="p">()</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="k">if</span> <span class="n">norm</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">AIM_OK_M</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="k">break</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">move_by</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="o">-</span><span class="n">offset</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># then down in 3 cm parts</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">stem_end_above_rim</span><span class="p">(</span><span class="n">arm</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">move_by</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">down</span><span class="o">=</span><span class="mf">0.03</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># with a look before each</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="n">offset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">look_from_two_views</span><span class="p">()</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">move_by</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="o">-</span><span class="n">offset</span><span class="p">)</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · one estimate</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">align_over_vase</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">reading</span><span class="p">):</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">estimate</span> <span class="o">=</span> <span class="n">Kalman</span><span class="p">(</span><span class="n">prior</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">recent_offsets</span><span class="p">())</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># one reading, one look</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">for</span> <span class="n">look</span> <span class="ow">in</span> <span class="p">(</span><span class="n">reading</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">look</span><span class="p">(</span><span class="n">FRONT</span><span class="p">)):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># drop outliers</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="k">if</span> <span class="n">estimate</span><span class="o">.</span><span class="n">distance</span><span class="p">(</span><span class="n">look</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">3</span> <span class="o">*</span> <span class="n">look</span><span class="o">.</span><span class="n">sigma</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="n">estimate</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">look</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_by</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="o">-</span><span class="n">estimate</span><span class="o">.</span><span class="n">offset</span><span class="p">)</span></span></div></pre></div></div><figcaption>Left: a loop of looks and small moves, then a stepped descent with more looks. Right: two measurements, fused, then one correction.</figcaption></figure>
+</div>
+
+<h3 id="same-three">The same three kinds of change in two more tasks</h3>
+<p>The chicken and cup programs are different tasks with different code, and they changed in the same three ways.</p>
+<div class="tablewrap">
+<table class="matrix">
+<thead><tr><th>Kind of change</th><th>Flower insertion</th><th>Chicken plating</th><th>Cup nesting</th></tr></thead>
+<tbody>
+<tr><td><span class="tag u">Understanding the run</span></td><td>One front look per round; one wrist correction, only if the stem is 6 mm off</td><td>Trust the calibrated table height instead of probing down in 2 mm steps for every piece</td><td>Measure each cup at the grasp instead of parking and re-surveying; search poses locally and confirm once</td></tr>
+<tr><td><span class="tag r">Reorganizing the behaviour</span></td><td>Both arms busy at once; chains of poses sent as one move</td><td>Each arm picks in its own lane; one coordinator keeps them apart</td><td>Both arms stack directly in their own lanes; no hand-over through the table</td></tr>
+<tr><td><span class="tag f">Better feedback and control</span></td><td>Two measurements fused by a Kalman filter, outliers dropped</td><td>Streamed motion with contact checked at 200 Hz; the gripper returns when the grip force has risen</td><td>One lowering move that stops when the rims meet; close once to the measured width</td></tr>
+</tbody>
+</table>
+</div>
+<p>The gains differ because the starting points differ. The original flower program spent most of its time looking, and that is exactly what the new version removes. The chicken and cup programs were already leaner, so there was less to remove. In all three new versions, most of the remaining time is the arms moving.</p>
+<p>The steps for both tasks follow. Each is tagged with its kind; the code is folded.</p>
+
+<h3 class="task" id="chicken" data-toc="Chicken plating" data-old="67" data-new="48"><span class="kicker">Task 2 of 3 · Chicken plating</span>Ten pieces onto a plate: 67 s → 48 s</h3>
+
+<div class="runrow">
+<figure class="video">
+<video controls muted playsinline preload="metadata" poster="media/chicken_fast.jpg" src="media/chicken_fast.mp4"></video>
+<figcaption><b>New version, fastest run:</b> all ten pieces on the plate in 45 s. Played at 2×; the tick on the bar marks the paper's mean.</figcaption>
+</figure>
+<div class="stats">
+<div class="stat old"><div class="big">67 s</div><div class="lab">paper, mean of 30 trials</div><div class="tbar"><i style="width:100%"></i></div></div>
+<div class="stat new"><div class="big">48 s</div><div class="lab">new version, mean of 30 trials</div><div class="tbar"><i style="width:72%"></i></div></div>
+<div class="stat"><div class="big">1.4×</div><div class="lab">faster</div></div>
+</div>
+</div>
+
+<p>The original program is careful about every piece. It lowers onto the table in 2 mm steps until it feels the touch, re-measures where its fingertips are before every pick, closes the gripper and waits a fixed time, and lifts to check that the piece is still held. While one arm picks, the other only carries its last piece to the plate, and even that carry moves in fits and starts, advancing only between the picking arm's commands.</p>
+
+<div class="step"><span class="num">1</span>
+<h4>Trust the calibration instead of probing every piece</h4>
+<p class="effect"><span class="tag u">Understanding the run</span> The table height is calibrated per arm and repeats to about 1 mm, so the new version replaces the 2 mm probe with one descent that stops if the fingers touch something. Measuring the fingertips at each piece is now skipped.</p>
+<details class="fold"><summary>Show the code</summary>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · probe down in 2 mm steps</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">descend_to</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">piece</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># at every piece</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">measure_fingertip</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">piece</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">z</span> <span class="o">=</span> <span class="n">piece</span><span class="o">.</span><span class="n">z</span> <span class="o">+</span> <span class="n">ABOVE</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">while</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">touched</span><span class="p">(</span><span class="n">arm</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># 2 mm at a time</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="n">z</span> <span class="o">-=</span> <span class="mf">0.002</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># planned, sent, waited for</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">at</span><span class="p">(</span><span class="n">piece</span><span class="p">,</span> <span class="n">z</span><span class="p">))</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">return</span> <span class="n">z</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · one guarded descent</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">descend_to</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">piece</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># calibrated, repeats to ~1 mm</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">z</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">table_z</span><span class="p">[</span><span class="n">arm</span><span class="p">]</span> <span class="o">+</span> <span class="n">GRIP_HEIGHT</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># one descent, stopped by contact</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">at</span><span class="p">(</span><span class="n">piece</span><span class="p">,</span> <span class="n">z</span><span class="p">),</span> <span class="n">stop_on</span><span class="o">=</span><span class="n">contact</span><span class="p">(</span><span class="mf">6.0</span><span class="p">))</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">return</span> <span class="n">z</span></span></div></pre></div></div><figcaption>Each 2 mm step on the left is a full plan, send and wait.</figcaption></figure>
+</details>
+</div>
+
+<div class="step"><span class="num">2</span>
+<h4>Both arms pick at once, with a coordinator keeping them apart</h4>
+<p class="effect"><span class="tag r">Reorganizing the behaviour</span> Each arm becomes its own lane in its own thread. A coordinator handles claims on pieces, a 0.2 m separation, and one arm at the plate at a time.</p>
+<details class="fold"><summary>Show the code</summary>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · one arm picks at a time</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">picker</span><span class="p">,</span> <span class="n">other</span> <span class="o">=</span> <span class="n">A</span><span class="p">,</span> <span class="n">B</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">while</span> <span class="n">pieces</span> <span class="o">:=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find_pieces</span><span class="p">():</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># one arm picks</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">pick</span><span class="p">(</span><span class="n">picker</span><span class="p">,</span> <span class="n">pieces</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># the other only carries and parks</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">carry_to_plate</span><span class="p">(</span><span class="n">other</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="n">picker</span><span class="p">,</span> <span class="n">other</span> <span class="o">=</span> <span class="n">other</span><span class="p">,</span> <span class="n">picker</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · two lanes</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">coord</span> <span class="o">=</span> <span class="n">Coordinator</span><span class="p">(</span><span class="n">separation</span><span class="o">=</span><span class="mf">0.20</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">def</span> <span class="nf">lane</span><span class="p">(</span><span class="n">arm</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># never the same piece</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="k">while</span> <span class="n">piece</span> <span class="o">:=</span> <span class="n">coord</span><span class="o">.</span><span class="n">claim</span><span class="p">(</span><span class="n">arm</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="bp">self</span><span class="o">.</span><span class="n">pick</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">piece</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="c1"># one arm at the plate at a time</span></span></div><div class="ln hl"><span class="no"></span><span class="src">            <span class="k">with</span> <span class="n">coord</span><span class="o">.</span><span class="n">plate</span><span class="p">():</span></span></div><div class="ln"><span class="no"></span><span class="src">                <span class="bp">self</span><span class="o">.</span><span class="n">put_down</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># both arms at once</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">run_in_threads</span><span class="p">(</span><span class="n">lane</span><span class="p">,</span> <span class="p">[</span><span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">])</span></span></div></pre></div></div><figcaption>The rules that keep two arms apart live in the coordinator: who owns which piece, how far apart the arms stay, and who may be at the plate.</figcaption></figure>
+</details>
+</div>
+
+<div class="step"><span class="num">3</span>
+<h4>Send-and-check moves become one streamed motion</h4>
+<p class="effect"><span class="tag f">Better feedback and control</span> The old monitored move sends a target and polls it every 300 ms until it arrives. The new one streams the trajectory to the arm at 200 Hz. It can take via points, and contact is checked 200 times a second alongside the motors, not every 300 ms by the program.</p>
+<details class="fold"><summary>Show the code</summary>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · send and poll</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">move_to</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">pose</span><span class="p">,</span> <span class="n">checks</span><span class="o">=</span><span class="p">()):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">cmd</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">pose</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">while</span> <span class="ow">not</span> <span class="n">cmd</span><span class="o">.</span><span class="n">arrived</span><span class="p">():</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># poll every 300 ms</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.3</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># contact checked here</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="k">for</span> <span class="n">check</span> <span class="ow">in</span> <span class="n">checks</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="n">check</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · stream</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">move_to</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">pose</span><span class="p">,</span> <span class="n">via</span><span class="o">=</span><span class="p">(),</span> <span class="n">stop_on</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># planned whole, before moving</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="p">[</span><span class="o">*</span><span class="n">via</span><span class="p">,</span> <span class="n">pose</span><span class="p">])</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># streamed at 200 Hz; contact checked next to</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># the motor loop</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">contact</span><span class="o">=</span><span class="n">stop_on</span><span class="p">)</span></span></div></pre></div></div><figcaption>The call keeps its name, so the code around it barely changes.</figcaption></figure>
+</details>
+</div>
+
+<div class="step"><span class="num">4</span>
+<h4>Fixed waits and confirming looks become feedback</h4>
+<p class="effect"><span class="tag f">Better feedback and control</span> The gripper call used to return after a fixed wait, followed by a settle pause. Now it returns as soon as the fingers stop moving and the grip force has risen. The hold is judged by grip force, and the lift is not waited for: the program plans the carry while the arm rises.</p>
+<details class="fold"><summary>Show the code</summary>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · close, wait, lift, look</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">CLOSE</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="c1"># then settle</span></span></div><div class="ln hl"><span class="no"></span><span class="src"><span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.3</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="c1"># wait for the lift</span></span></div><div class="ln hl"><span class="no"></span><span class="src"><span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">lifted</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="c1"># still holding it?</span></span></div><div class="ln hl"><span class="no"></span><span class="src"><span class="n">picture</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">look</span><span class="p">(</span><span class="n">WRIST</span><span class="p">[</span><span class="n">arm</span><span class="p">])</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">holding</span><span class="p">(</span><span class="n">picture</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">return</span> <span class="kc">False</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="bp">self</span><span class="o">.</span><span class="n">plan_carry</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · close until still, lift on the go</b></div><pre class="code"><div class="ln hl"><span class="no"></span><span class="src"><span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">CLOSE</span><span class="p">,</span> <span class="n">until</span><span class="o">=</span><span class="n">still_and_squeezing</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="c1"># judged by grip force</span></span></div><div class="ln hl"><span class="no"></span><span class="src"><span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">grip_force</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">MIN_FORCE</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">return</span> <span class="kc">False</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="c1"># not waited for</span></span></div><div class="ln hl"><span class="no"></span><span class="src"><span class="bp">self</span><span class="o">.</span><span class="n">start_move</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">lifted</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="c1"># planned while it rises</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="bp">self</span><span class="o">.</span><span class="n">plan_carry</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div></pre></div></div></figure>
+</details>
+</div>
+
+<h3 class="task" id="cups" data-toc="Cup nesting" data-old="95" data-new="79"><span class="kicker">Task 3 of 3 · Cup nesting</span>Seven cups into one stack: 95 s → 79 s</h3>
+
+<div class="runrow">
+<figure class="video">
+<video controls muted playsinline preload="metadata" poster="media/cups_fast.jpg" src="media/cups_fast.mp4"></video>
+<figcaption><b>New version, fastest run:</b> seven cups into one stack in 74 s. Played at 3×; the tick on the bar marks the paper's mean.</figcaption>
+</figure>
+<div class="stats">
+<div class="stat old"><div class="big">95 s</div><div class="lab">paper, mean of 30 trials</div><div class="tbar"><i style="width:100%"></i></div></div>
+<div class="stat new"><div class="big">79 s</div><div class="lab">new version, mean of 30 trials</div><div class="tbar"><i style="width:83%"></i></div></div>
+<div class="stat"><div class="big">1.2×</div><div class="lab">faster</div></div>
+</div>
+</div>
+
+<p>The original program stacks with one arm. The other arm feeds it: it stands cups up and sets them down within the stacking arm's reach, and only one arm moves at a time. After every cup the stacking arm rises, parks, and looks at the whole table again.</p>
+
+<div class="step"><span class="num">1</span>
+<h4>No parking and re-surveying between cups</h4>
+<p class="effect"><span class="tag u">Understanding the run</span> After a release, the old arm rises, looks with the front camera, parks and looks again. The new arm measures each cup with its wrist camera just before the grasp, so it can go straight on: the rise after the release and the first move of the next survey are one move. The fixed pauses that remain are shorter.</p>
+<details class="fold"><summary>Show the code</summary>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · park and look</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">after_release</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">):</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">OPEN</span><span class="p">);</span> <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">1.5</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">straight_up</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">look</span><span class="p">(</span><span class="n">FRONT</span><span class="p">)</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">park</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># look at the whole table again</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">cups</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find_cups</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">look</span><span class="p">(</span><span class="n">FRONT</span><span class="p">))</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">return</span> <span class="n">cups</span><span class="o">.</span><span class="n">next</span><span class="p">()</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · straight to the next cup</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">after_release</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">):</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">OPEN</span><span class="p">);</span> <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">cup</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">next_cup</span><span class="p">()</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># no park, no front look</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_through</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="p">[</span><span class="n">straight_up</span><span class="p">,</span> <span class="n">survey_pose</span><span class="p">(</span><span class="n">cup</span><span class="p">)])</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># measured just before the grasp</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wrist_survey</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">cup</span><span class="p">)</span></span></div></pre></div></div></figure>
+</details>
+</div>
+
+<div class="step"><span class="num">2</span>
+<h4>Search for reachable poses locally; ask the robot only to confirm</h4>
+<p class="effect"><span class="tag u">Understanding the run</span> The old wide search for grasp and carry poses asks the robot's planner about every candidate (8 yaws × 17 tilts). The new one searches on a local IK solver and asks the planner to confirm only the pose it picked.</p>
+<details class="fold"><summary>Show the code</summary>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · ask the robot every time</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">find_grasp</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">cup</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># 8 yaws</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">for</span> <span class="n">yaw</span> <span class="ow">in</span> <span class="n">YAWS</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># x 17 tilts</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="k">for</span> <span class="n">tilt</span> <span class="ow">in</span> <span class="n">TILTS</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="n">pose</span> <span class="o">=</span> <span class="n">grasp_pose</span><span class="p">(</span><span class="n">cup</span><span class="p">,</span> <span class="n">yaw</span><span class="p">,</span> <span class="n">tilt</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="c1"># a planner call each</span></span></div><div class="ln hl"><span class="no"></span><span class="src">            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">pose</span><span class="p">)</span><span class="o">.</span><span class="n">ok</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">                <span class="k">return</span> <span class="n">pose</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · search locally, ask once</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">find_grasp</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">cup</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">for</span> <span class="n">yaw</span> <span class="ow">in</span> <span class="n">YAWS</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="k">for</span> <span class="n">tilt</span> <span class="ow">in</span> <span class="n">TILTS</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="n">pose</span> <span class="o">=</span> <span class="n">grasp_pose</span><span class="p">(</span><span class="n">cup</span><span class="p">,</span> <span class="n">yaw</span><span class="p">,</span> <span class="n">tilt</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="c1"># local, no round trip</span></span></div><div class="ln hl"><span class="no"></span><span class="src">            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">local_ik</span><span class="o">.</span><span class="n">solves</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">pose</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">                <span class="c1"># the robot only confirms</span></span></div><div class="ln hl"><span class="no"></span><span class="src">                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">robot</span><span class="o">.</span><span class="n">plan</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">pose</span><span class="p">)</span><span class="o">.</span><span class="n">ok</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">                    <span class="k">return</span> <span class="n">pose</span></span></div></pre></div></div></figure>
+</details>
+</div>
+
+<div class="step"><span class="num">3</span>
+<h4>Both arms stack, each in its own thread</h4>
+<p class="effect"><span class="tag r">Reorganizing the behaviour</span> The hand-over through the table disappears and both arms nest cups directly, each in its own thread, taking turns over the stack.</p>
+<details class="fold"><summary>Show the code</summary>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · stacker and feeder</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">while</span> <span class="n">cups</span> <span class="o">:=</span> <span class="bp">self</span><span class="o">.</span><span class="n">find_cups</span><span class="p">():</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="k">if</span> <span class="n">cups</span><span class="o">.</span><span class="n">on_feeder_side</span><span class="p">():</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="bp">self</span><span class="o">.</span><span class="n">stand_up</span><span class="p">(</span><span class="n">FEEDER</span><span class="p">,</span> <span class="n">cups</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="c1"># set down near the stacker</span></span></div><div class="ln hl"><span class="no"></span><span class="src">            <span class="bp">self</span><span class="o">.</span><span class="n">hand_over</span><span class="p">(</span><span class="n">FEEDER</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="bp">self</span><span class="o">.</span><span class="n">park</span><span class="p">(</span><span class="n">FEEDER</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># only one arm nests</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">stack_turn</span><span class="p">(</span><span class="n">STACKER</span><span class="p">)</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · two lanes</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">coord</span> <span class="o">=</span> <span class="n">Coordinator</span><span class="p">()</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">def</span> <span class="nf">lane</span><span class="p">(</span><span class="n">arm</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="k">while</span> <span class="n">cup</span> <span class="o">:=</span> <span class="n">coord</span><span class="o">.</span><span class="n">next_cup</span><span class="p">(</span><span class="n">arm</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="bp">self</span><span class="o">.</span><span class="n">pick</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">cup</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="c1"># one arm over the stack at a time</span></span></div><div class="ln hl"><span class="no"></span><span class="src">            <span class="k">with</span> <span class="n">coord</span><span class="o">.</span><span class="n">stack_zone</span><span class="p">():</span></span></div><div class="ln"><span class="no"></span><span class="src">                <span class="bp">self</span><span class="o">.</span><span class="n">nest</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">cup</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># both arms nest</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">run_in_threads</span><span class="p">(</span><span class="n">lane</span><span class="p">,</span> <span class="p">[</span><span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">])</span></span></div></pre></div></div><figcaption>The same shape as the chicken lanes. Here the shared resource is the stack.</figcaption></figure>
+</details>
+</div>
+
+<div class="step"><span class="num">4</span>
+<h4>Lowering onto the stack becomes one move that stops on contact</h4>
+<p class="effect"><span class="tag f">Better feedback and control</span> The cup used to be lowered onto the stack in settled steps, with the joint torques read after each step to tell when it met the stack. Now it is lowered in one move, with contact detection running next to the motor loop. When the rims meet, the arm stops where it is and lets go.</p>
+<details class="fold"><summary>Show the code</summary>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · stepped, settled</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">lower_release</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">release</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">start</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">torque</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># settled steps</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">STEPS</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">step_down</span><span class="p">(</span><span class="n">release</span><span class="p">,</span> <span class="n">k</span><span class="p">))</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># read after each step</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">torque</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span> <span class="o">-</span> <span class="n">start</span> <span class="o">&gt;</span> <span class="n">MET_NM</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="k">break</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">OPEN</span><span class="p">)</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · one guarded move</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">lower_release</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">release</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># one move, stopped where the rims meet</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">move_to</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">release</span><span class="p">,</span> <span class="n">stop_on</span><span class="o">=</span><span class="n">contact</span><span class="p">(</span><span class="n">MET_NM</span><span class="p">))</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">OPEN</span><span class="p">)</span></span></div></pre></div></div></figure>
+</details>
+</div>
+
+<div class="step"><span class="num">5</span>
+<h4>Close once, to the measured width, instead of squeezing in steps</h4>
+<p class="effect"><span class="tag f">Better feedback and control</span> The old squeeze closes 4 mm at a time and waits after each step for the force to settle. The new grip closes once, to the cup's width as the survey measured it.</p>
+<details class="fold"><summary>Show the code</summary>
+<figure class="slice two wide"><div class="panels"><div class="panel before"><div class="phead"><b>Before · squeeze in steps</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">squeeze</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">width</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="k">while</span> <span class="n">width</span> <span class="o">&gt;</span> <span class="n">FLOOR_MM</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># 4 mm at a time</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="n">width</span> <span class="o">-=</span> <span class="mi">4</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">width</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="c1"># let the force settle</span></span></div><div class="ln hl"><span class="no"></span><span class="src">        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span></span></div><div class="ln"><span class="no"></span><span class="src">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">grip_force</span><span class="p">(</span><span class="n">arm</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">FIRM</span><span class="p">:</span></span></div><div class="ln"><span class="no"></span><span class="src">            <span class="k">return</span></span></div></pre></div><div class="panel after"><div class="phead"><b>Now · close once</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">def</span> <span class="nf">squeeze</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">arm</span><span class="p">,</span> <span class="n">cup</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># as the survey measured</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">width</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">cup</span><span class="o">.</span><span class="n">rim_radius_mm</span> <span class="o">-</span> <span class="n">UNDER_MM</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="c1"># once</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">(</span><span class="n">arm</span><span class="p">,</span> <span class="n">width</span><span class="p">)</span></span></div></pre></div></div></figure>
+</details>
+</div>
+
+<h3 id="layer-below">Below the program: a controller tuned to it</h3>
+<p>Several of the changes above are not in the skills at all. Streamed trajectories through via points, contact detection running next to the motor loop, a gripper that returns once its grip force has risen: these live in System 0, the controller each program calls when it moves an arm. The programs reached them through calls they already made. The streamed move kept its name, so the code around it barely changed.</p>
+<p>A fixed program also gives the controller something definite to be tuned for. Its moves come from the same few lines on every run, so the run logs show which joints track poorly, and at what speeds, on exactly the motions the skill makes. We used those logs to adjust the controller, then ran the same chicken program on the controller before and after: the runs became shorter, without a line of the skill changing. With an agent choosing each move at run time, that comparison is hard to make cleanly, because a difference in time could come from the controller or from the agent deciding differently on that run.</p>
+
+<h2 id="accumulate" data-short="Accumulating" data-gist="Each version is the next starting point, and changes carry across skills." data-toc="Improvement can accumulate"><span class="kicker">Part 4</span>Improvement can accumulate</h2>
+<p>A change to a code policy does not disappear into the next training run or the next prompt. It lands in the program, and the improved program is where the next round starts.</p>
+<p><b>Each version is the next starting point.</b> The paper's frozen programs were the starting point for this round, and the new versions are the starting point for the next. Every step above is a change to a version that already worked, so each one could be tested on its own, reviewed, and rolled back if it made things worse. What the first round learned about each task (which grasp works, in which order, what can go wrong) did not have to be learned again.</p>
+<p><b>Improvements carry across skills.</b> A better controller serves every program that moves an arm, and contact detection next to the motor loop is there for any skill that needs it. The cup program uses the same two-lane shape as the chicken program. What one skill gains, the next skill can start with.</p>
+<p><b>Keeping it readable is part of the work.</b> After its round of changes, the cup program was wrapped in named, layered blocks, and tests check that the robot still receives exactly the same commands. This saves no seconds. It keeps the program easy to read and change in the next round.</p>
+<figure class="slice one"><div class="panels"><div class="panel only"><div class="phead"><b>Now · the cup program as named blocks</b></div><pre class="code"><div class="ln"><span class="no"></span><span class="src"><span class="k">class</span> <span class="nc">Run</span><span class="p">(</span><span class="n">Block</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Look, assign the cups, run two lanes, look again.&quot;&quot;&quot;</span></span></div><div class="ln"><span class="no"></span><span class="src">    <span class="n">steps</span> <span class="o">=</span> <span class="p">[</span><span class="n">StartLook</span><span class="p">,</span> <span class="n">Assign</span><span class="p">,</span> <span class="n">TwoLanes</span><span class="p">,</span> <span class="n">FinalLook</span><span class="p">]</span></span></div><div class="ln"><span class="no"></span><span class="src"> </span></div><div class="ln"><span class="no"></span><span class="src"><span class="k">class</span> <span class="nc">Lane</span><span class="p">(</span><span class="n">Block</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="w">    </span><span class="sd">&quot;&quot;&quot;One arm&#39;s loop.&quot;&quot;&quot;</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">steps</span> <span class="o">=</span> <span class="p">[</span><span class="n">NextCup</span><span class="p">,</span> <span class="n">Survey</span><span class="p">,</span> <span class="n">Pick</span><span class="p">,</span> <span class="n">ClaimStack</span><span class="p">,</span> <span class="n">Nest</span><span class="p">,</span> <span class="n">Leave</span><span class="p">]</span></span></div><div class="ln"><span class="no"></span><span class="src"> </span></div><div class="ln"><span class="no"></span><span class="src"><span class="k">class</span> <span class="nc">Nest</span><span class="p">(</span><span class="n">Block</span><span class="p">):</span></span></div><div class="ln"><span class="no"></span><span class="src"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Carry over the stack, lower until the rims meet, let go.&quot;&quot;&quot;</span></span></div><div class="ln hl"><span class="no"></span><span class="src">    <span class="n">steps</span> <span class="o">=</span> <span class="p">[</span><span class="n">CarryOver</span><span class="p">,</span> <span class="n">LowerRelease</span><span class="p">,</span> <span class="n">Open</span><span class="p">,</span> <span class="n">Rise</span><span class="p">]</span></span></div></pre></div></div><figcaption>A lane reads as the list of steps it takes; each step is a small class with its own tests.</figcaption></figure>
+<p><b>Development and execution stay separate.</b> All the reasoning (the agent's original exploration, reading the logs, the engineering above) happens while a program is being developed. What runs on the robot is a fixed program. That separation is what lets improvements pile up: each version is a stable artifact that can be evaluated over 30 trials, frozen, and compared with the last, and a better skill is no more expensive or less predictable to run.</p>
+
+<h3 id="recipe">Knowledge carries over too</h3>
+<p>Much of the time in a frozen program is caution, not motion. Caution is what made these programs reliable enough to freeze, and in code it is written down: every sleep, every extra look, every step-by-step descent is a line someone can point to. Improving the programs was mostly a matter of asking, line by line, whether the uncertainty that line guards against can be measured sooner, or checked lower in the stack. Where it could, the line was replaced. Where it could not, it stayed.</p>
+<p>The changes follow a short recipe. Nothing in it is specific to flowers, chicken or cups.</p>
+<ol class="recipe">
+<li><b>Time it before you change it.</b> Sort a run's tool calls by time and read the lines that issued the longest ones. Much of the time is not in the motions but between them: waits, looks, and an arm standing still.</li>
+<li><b>Find the idle arm.</b> If one arm waits for the other, give each its own lane, and put the rules that keep them apart (who owns which object, how far apart they stay, who may use the shared spot) in one coordinator.</li>
+<li><b>Send a chain of moves as one.</b> Poses that are sent and waited for one by one can usually go as one trajectory through via points.</li>
+<li><b>Move checks down; don't delete them.</b> A check the program polls for, such as touching the table or holding the object, can run next to the motor loop instead: a contact stop, a grip-force threshold. The check still happens; the program just hears about it sooner.</li>
+<li><b>Replace look-and-retry with one good estimate.</b> A loop of looks is a program that does not trust a single measurement. Fuse what you have, reject readings that disagree wildly, trust calibration where it repeats well, and correct once.</li>
+<li><b>Turn fixed sleeps into conditions.</b> A sleep is a guess about when something will be done. Wait for the thing itself, and shorten the pauses that remain.</li>
+<li><b>Leave it readable.</b> After a round of changes, restructure the program so the next round can still find the slow line.</li>
+</ol>
+
+<h2 id="better-agents" data-short="Better agents" data-gist="Can a newer agent improve a skill an older one acquired?" data-toc="Better agents, better existing skills?"><span class="kicker">Part 5</span>Better agents, better existing skills?</h2>
+<p>The improvements in this post came from returning to programs that already worked, with a better understanding of their runs and more engineering knowledge. Much of that work is reading: run logs, camera frames, code, and the reasons written next to it. Deciding what to change is reasoning about a program, which is the kind of work agents keep getting better at.</p>
+<p>That raises a question. When a better agent becomes available, can it take a skill an earlier agent acquired, read the program and its past runs, and improve it? If so, robot skills would improve along with the agents that work on them, the way software improves as tools and engineers get better. What has already been learned would not be left behind. It would be the starting point.</p>
+<p>A code policy leaves several routes open, and we want to find out how far each goes:</p>
+<ul>
+<li><b>Across agents.</b> Can a newer model improve a program written by an older one, and does it find changes the original agent did not?</li>
+<li><b>With less robot time.</b> Recorded runs, logs and simulation can answer some questions offline. How many improvements can be made with fewer real-robot trials, or with none?</li>
+<li><b>Without regressions.</b> Success rate and safe behaviour must not get worse. Tests that replay a program's commands, like the ones on the cup program, check part of this without the robot. What else can be checked before a change ever reaches the arms?</li>
+<li><b>Below the program.</b> Iterative learning control improves how a controller tracks a motion from one repetition to the next&nbsp;<a class="cite" href="#ref-ilc">[11]</a>. A frozen program repeats its motions run after run, which is the setting it needs. Could the controller keep learning the skill's own motions while the program above it stays the same?</li>
+</ul>
+<p>The three tasks here show that skills built by an agent can keep improving after they work. Whether better agents can make that routine is the question we want to work on next.</p>
+<p class="pull">An agentic robot skill doesn't stop at success. Kept as code, it can keep getting better.</p>
+
+<h2 id="cite">How to cite</h2>
+<p>This post builds on ACE-CaP-0. If you find it useful, please cite:</p>
+<pre class="bib"><code>@misc{capteam2026acecap0realworldcodeaspoliciesera,
+  title         = {ACE-CaP-0: Real-World Code-as-Policies in the Era of Experience},
+  author        = {CaP Team and Changxu Wei and Yunpeng Qing and Guozheng Ma and Bowen Liu and Zexin He and Yilun Kong and Haoming Gu and Jingyuan Liu and Tianyu Zhu and Jianfei Wang and Junqiang Kou and Huinan Mo and Hao Lv and Pengbin Li and Yuesong Wang and Bo Li and Huan Zhou and Shunyu Liu and Chunxiao Liu and Bixuan Jin and Shaopeng Yin and Fei Wang and Zhi Hou and Jiaxing Huang and Changqing Zou and Dacheng Tao and Xiaogang Wang},
+  year          = {2026},
+  eprint        = {2611.16872},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2611.16872},
+}</code></pre>
+
+<h2 id="references">References</h2>
+<ol class="refs">
+<li id="ref-paper">CaP Team, Changxu Wei, Yunpeng Qing, et al. <i>ACE-CaP-0: Real-World Code-as-Policies in the Era of Experience.</i> <a href="https://arxiv.org/abs/2611.16872">arXiv:2611.16872</a>, 2026.</li>
+<li id="ref-amp">Omid Bagherieh et al. <i>On Agentic Manipulation Policies.</i> <a href="https://arxiv.org/abs/2611.09892">arXiv:2611.09892</a>, 2026.</li>
+<li id="ref-sensenova">SenseNova Team et al. <i>Has GPT-6-Astra Achieved Embodied Intelligence?</i> <a href="https://arxiv.org/abs/2610.22471">arXiv:2610.22471</a>, 2026.</li>
+<li id="ref-agp">Mengzhao Jia et al. <i>Agent as Policy for Robotic Manipulation.</i> <a href="https://arxiv.org/abs/2609.12541">arXiv:2609.12541</a>, 2026.</li>
+<li id="ref-cab">Yiheng Lyu et al. <i>CodeActionBench: Evaluating Agentic Code-as-Policy for Embodied Manipulation.</i> <a href="https://arxiv.org/abs/2609.33807">arXiv:2609.33807</a>, 2026.</li>
+<li id="ref-cap">Jacky Liang et al. <i>Code as Policies: Language Model Programs for Embodied Control.</i> <a href="https://arxiv.org/abs/2209.07753">arXiv:2209.07753</a>, 2022.</li>
+<li id="ref-helix">Figure AI. <i>Introducing Helix 02: Full-Body Autonomy.</i> <a href="https://www.figure.ai/news/helix-02">figure.ai/news/helix-02</a>, 2026.</li>
+<li id="ref-grid">Grid Robotics et al. <i>Envisioning Agentic Robotics: A New Era of Robotic Systems.</i> <a href="https://arxiv.org/abs/2611.18359">arXiv:2611.18359</a>, 2026.</li>
+<li id="ref-sail">Nadun Ranawaka Arachchige et al. <i>SAIL: Faster-than-Demonstration Execution of Imitation Learning Policies.</i> <a href="https://arxiv.org/abs/2506.11948">arXiv:2506.11948</a>, 2025.</li>
+<li id="ref-demospeedup">Lingxiao Guo et al. <i>DemoSpeedup: Accelerating Visuomotor Policies via Entropy-Guided Demonstration Acceleration.</i> <a href="https://arxiv.org/abs/2506.05064">arXiv:2506.05064</a>, 2025.</li>
+<li id="ref-ilc">Douglas A. Bristow, Marina Tharayil, Andrew G. Alleyne. <i>A survey of iterative learning control.</i> IEEE Control Systems Magazine 26(3):96–114, 2006.</li>
+</ol>
+
+</main>
+<script>
+// hover tooltip for chart dots
+document.querySelectorAll('.plot').forEach(function (plot) {
+  var tip = plot.querySelector('.tip');
+  plot.querySelectorAll('.dot').forEach(function (d) {
+    d.addEventListener('mouseenter', function () {
+      tip.textContent = d.getAttribute('data-tip'); tip.hidden = false;
+      var p = plot.getBoundingClientRect(), b = d.getBoundingClientRect();
+      var x = b.left - p.left + 12, y = b.top - p.top - 8;
+      tip.style.left = Math.min(x, p.width - tip.offsetWidth - 4) + 'px';
+      tip.style.top = Math.max(0, y - tip.offsetHeight) + 'px';
+    });
+    d.addEventListener('mouseleave', function () { tip.hidden = true; });
+  });
+});
+
+// outline: the top bar appears once the overview has scrolled away; each part's track fills as that part is read
+(function () {
+  var bar = document.querySelector('.topbar'), outline = document.querySelector('.front') || document.querySelector('.outline');
+  if (!bar) return;
+  var links = [].slice.call(bar.querySelectorAll('ol a')), fills = links.map(function (a) { return a.querySelector('.tbtrack b'); });
+  var heads = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  var end = document.getElementById('cite'), num = bar.querySelector('.tbk b'), now = bar.querySelector('.tbt');
+  bar.querySelector('ol').style.setProperty('--n', links.length);
+  var ticking = false;
+  function top(el) { return el.getBoundingClientRect().top + window.scrollY; }
+  function update() {
+    ticking = false;
+    bar.classList.toggle('show', outline ? outline.getBoundingClientRect().bottom < 0 : window.scrollY > 400);
+    // the reading line sits 30% down the window; the last part ends at "How to cite", or wherever the page stops scrolling
+    var y = window.scrollY + window.innerHeight * 0.3, k = -1;
+    var last = Math.min(end ? top(end) : Infinity, document.documentElement.scrollHeight - window.innerHeight * 0.7);
+    heads.forEach(function (h, i) {
+      if (!h) return;
+      var a = top(h), b = i + 1 < heads.length && heads[i + 1] ? top(heads[i + 1]) : last;
+      var f = Math.max(0, Math.min(1, (y - a) / Math.max(1, b - a)));
+      if (y >= a) k = i;
+      fills[i].style.transform = 'scaleX(' + f + ')';
+      links[i].classList.toggle('done', f >= 1);
+    });
+    links.forEach(function (a, i) {
+      a.classList.toggle('on', i === k);
+      if (i === k) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    var c = links[Math.max(k, 0)];
+    num.textContent = Math.max(k, 0) + 1; now.textContent = c.getAttribute('data-title');
+  }
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  update();
+})();
+
+</script>
+</body>
+</html>

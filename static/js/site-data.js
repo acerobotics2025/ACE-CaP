@@ -29,7 +29,12 @@
       ]
     }],
 
-    posts: [],
+    posts: [{
+      title: 'An Agentic Robot Skill Doesn\'t Stop at Success: Kept as Code, It Can Keep Getting Better',
+      date: '2026-12-02',
+      summary: 'We returned to three ACE-CaP skills that already worked and kept improving them as code. With success rates unchanged, flower insertion went from 82 to 26 s, chicken plating from 67 to 48 s, and cup nesting from 95 to 79 s, with no new demonstrations and no retraining.',
+      href: 'blog/agentic-skill-keeps-improving/'
+    }],
 
     galleries: [{
       report: 'ace-cap-0',
